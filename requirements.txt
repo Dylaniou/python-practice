@@ -1,0 +1,13 @@
+# 第三方依赖（安装：.\.venv\Scripts\python.exe -m pip install -r requirements.txt）
+pandas==3.1.1
+numpy==2.5.5
+matplotlib==3.11.2
+openai==3.59.0
+python-dotenv==1.2.4
+
+# 开发工具（运行程序不需要，仅写代码时用）
+ruff==0.17.6
+pytest==9.2.0
+
+# 后续可能引入
+# requests

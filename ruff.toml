@@ -1,0 +1,21 @@
+# ruff 配置（文档：https://docs.astral.sh/ruff/configuration/）
+# 用法：
+#   ruff check .    只检查、不改（看有没有问题）
+#   ruff check . --fix   能自动修的顺便修掉
+#   ruff format .   自动改格式（≈ google-java-format）
+
+# 单行最长字符数（默认 88）。Java 常见 100/120，这里取 100。
+line-length = 100
+
+# 目标 Python 版本：让 ruff 按 3.12 的语法给建议。
+target-version = "py312"
+
+[lint]
+# 启用的规则集（不写则只有默认的 E4/E7/E9/F）
+select = [
+    "E",  # pycodestyle：PEP 8 风格问题（空格、空行、缩进等）
+    "F",  # Pyflakes：未使用的 import/变量、未定义的名字等
+    "I",  # isort：import 排序与分组
+    "UP", # pyupgrade：把旧写法升级成新语法
+    "B",  # flake8-bugbear：常见易错写法
+]
