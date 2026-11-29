@@ -145,9 +145,12 @@
     - ② **交叉过滤**：`filter_by_date` 升级为 `filter_sales(df, 日期, 城市, 产品)`，条件用 `&= ` 串成 AND；工具加 `city`/`product` 参数，`enum` 从数据动态生成。
     - ③ **画图工具** `make_chart`：直接复用 `chart.py`，产物落 `charts/assistant_*.png`，返回相对路径给模型转述。
     - 🐞 过程中修掉两个真问题：(a) `bar_charts` 只传 1 张图时会崩（`plt.subplots(1,1)` 返回单个 Axes 而非数组）→ 加 `squeeze=False`；(b) 在线程池里画图触发 matplotlib GUI 报错（`main thread is not in main loop`，甚至 `Tcl_AsyncDelete` 崩溃）→ `plt.switch_backend("Agg")` + `_CHART_LOCK` 串行画图。**教训：并行前先确认第三方库是否线程安全。**
-  - 🗑️ **里程碑 6：HTML 报告曾部署上线，站点已删除**（2026-11-29 学习者手动删除站点）。当时用 deployment 插件（`trae-deploy` CLI，StaticWeb 类型）把 `output/sales_report.html` 部署成公开站点，原地址 `https://37mhegqg204x9jjxeqt.traesite.cn` **已失效，不要再引用/访问**。
-    - 部署方法（仍然有效，下次照做）：把报告复制成临时目录的 `public/index.html`（**不能直接从项目目录传**）、执行配置写 `{}`、`--type static-web`；单页 6 KB 远低于 99 文件 / 50 MiB 的静态上限。
-    - **重新部署必须重新建站点**：原站点 ID `37mhegqg204x9jjxeqt` 已不存在，流程改为 `sites create --name ... --access-policy public` 拿新站点 ID → `deployments create --site-id <新ID> ...` → `deployments wait`。CLI 路径：`C:\Users\Dylaniou\.trae-cn\plugins\trae-remote-official\deployment\0.0.52\skills\deployment\bin\win32-x64\trae-deploy.exe`。
+  - 🗑️ **里程碑 6：Trae 部署（已废弃）**（2026-11-29 站点被手动删除）。当时用 deployment 插件（`trae-deploy` CLI，StaticWeb 类型）部署成公开站点，原地址 `https://37mhegqg204x9jjxeqt.traesite.cn` 已失效，**不要再引用**。该方式已不再使用，后续统一走 Cloudflare Pages。
+  - ✅ **里程碑 7：Cloudflare Pages 自动部署上线**（2026-11-29）。公网地址 **https://python-practice-eex.pages.dev**（`-eex` 后缀是平台自动补的，因为 `python-practice` 名字被占）。
+    - 配置：连 GitHub 仓库 `Dylaniou/python-practice`（私有仓库可用）、Production branch `main`、Framework preset `None`、Build command **留空**、Build output directory **`docs`**。因为是纯静态、无需构建，Pages 直接把仓库里的 `docs/` 当产物发布。
+    - **关键前提**：Pages 只发布 Git 仓库内的文件，而 `output/` 被忽略 → `report.py` 现在**同时写两份**：`output/sales_report.html`（本地看）+ `docs/index.html`（入库，供 Pages 发布）。`docs/` **必须提交进仓库**，不要加进 `.gitignore`。
+    - **更新线上报告的流程**：`python src/main.py`（或只跑 `python src/report.py`）→ `git add docs/index.html` → `git commit -m "..."` → `git push` → Cloudflare **自动重新构建部署**（约 1 分钟），无需任何本地部署命令。
+    - 注意：站点是**公开可访问**的（任何人拿到链接都能看），但仓库保持私有；`.env` 与 API key 未入库，不受影响。
   - ⏸️ **「动态简历」原型目前暂停**（学习者 2026-11-28 选择「暂停」，未提供知识库输入，未开始写代码）。
   - ⏭️ **恢复时的入口**：先确知识库用哪份材料（现有 `AGENTS.md` + `src/` 做 MVP，或指定笔记目录），再写「读取 → 结构化 → 渲染」的最小链路。其余候选：① 把助手做成 Web 界面（Flask/FastAPI + SSE）② 给工具加向量检索（接知识库）③ 报告自动重部署（脚本化）。
   - 🐞 **「模型瞎编年份」排查记**：模型答「最近数据是 2023 年 1 月 1~7 日」，真实数据是 2026 年。根因不在模型——`daily_totals` 用 `f"{day:%m-%d}"` 返回日期，**年份丢了**；`sales_summary` 又没给日期范围。模型无从得知年份，就用自己的先验填了个 2023。修法：① 工具日期一律 `%Y-%m-%d` 全量给；② `sales_summary` 增加「数据日期范围」（新增 `analyzer_pd.date_span`）；③ system 里补一句「工具没给的信息不要猜，需要就再调工具」；④ `sales_comment.build_summary_text` 的 prompt 同样补全日期。**教训：排查幻觉先看「喂进去的上下文缺了啥」，别急着改 prompt。**
@@ -161,7 +164,7 @@
 ## 六、环境信息
 
 - 操作系统：Windows
-- **版本管理**：2026-11-28 安装 Git 2.56.1（`C:\Program Files\Git\bin\git.exe`，安装包走 npmmirror 镜像；**旧终端 PATH 不刷新，需新开终端才能直接敲 `git`**，否则用完整路径调用）。已 `git init -b main`。提交身份**只写在仓库本地配置**（`user.name=Dylan`、`user.email=dylan@noreply.github.com`），未动全局配置。`.gitignore` 已覆盖 `.env` / `.venv/` / `charts/` / `output/` / `__pycache__/` / `.ruff_cache/` / `.pytest_cache/`。注意：**`output/` 与 `charts/` 被忽略，不进版本库；HTML 报告的公网部署站点已于 2026-11-29 删除**（详见「里程碑 6」），如需重新上线需重新生成报告并重新建站点。
+- **版本管理**：2026-11-28 安装 Git 2.56.1（`C:\Program Files\Git\bin\git.exe`，安装包走 npmmirror 镜像；**旧终端 PATH 不刷新，需新开终端才能直接敲 `git`**，否则用完整路径调用）。已 `git init -b main`。提交身份**只写在仓库本地配置**（`user.name=Dylan`、`user.email=dylan@noreply.github.com`），未动全局配置。`.gitignore` 已覆盖 `.env` / `.venv/` / `charts/` / `output/` / `__pycache__/` / `.ruff_cache/` / `.pytest_cache/`。注意：**`output/` 与 `charts/` 被忽略，不进版本库；报告的公网发布改为 Cloudflare Pages（https://python-practice-eex.pages.dev），靠仓库内的 `docs/index.html` 发布，`docs/` 必须提交**（详见「里程碑 7」）。
 - **远程仓库**：GitHub `https://github.com/Dylaniou/python-practice`（私有，本地 `origin`，`main` 已建立跟踪）。首次 push 走 Git Credential Manager 浏览器授权（第一次因授权窗口被取消而失败，重试授权后成功），之后凭据已缓存，直接 `git push` 即可。已验证远程文件列表不含 `.env`。日常流程：`git status -s` → `git add <文件>` → `git commit -m "..."` → `git push`。
 - **项目解释器：Python 3.12.10**（原先用 3.15.2；因 3.15 太新、部分第三方库无预编译包，改用 3.12）
   - 机器上 3.15.2 仍保留，`py -0` 可看到两个版本；`py -3.12` 可显式指定
