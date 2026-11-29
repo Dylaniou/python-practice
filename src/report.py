@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent  # 项目根
 DATA_FILE = ROOT / "data" / "sales.csv"
 REVIEW_FILE = ROOT / "output" / "ai_review.json"
 OUT_FILE = ROOT / "output" / "sales_report.html"
+# 同一份报告再写一份到 docs/：Cloudflare Pages 只能读 Git 仓库里的文件，
+# 而 output/ 被 .gitignore 忽略了，所以 docs/index.html 是唯一入库的报告副本
+PAGES_FILE = ROOT / "docs" / "index.html"
 
 # 样式全部内联写死，不引用任何外部文件/网络资源，所以这一个 html 文件能直接分享
 CSS = """
@@ -160,6 +163,8 @@ def build_report(df) -> Path:
 
     OUT_FILE.parent.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(html, encoding="utf-8")
+    PAGES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    PAGES_FILE.write_text(html, encoding="utf-8")
     return OUT_FILE
 
 
