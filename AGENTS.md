@@ -163,6 +163,7 @@
 
 - 操作系统：Windows
 - **版本管理**：2026-11-28 安装 Git 2.56.1（`C:\Program Files\Git\bin\git.exe`，安装包走 npmmirror 镜像；**旧终端 PATH 不刷新，需新开终端才能直接敲 `git`**，否则用完整路径调用）。已 `git init -b main`。提交身份**只写在仓库本地配置**（`user.name=Dylan`、`user.email=dylan@noreply.github.com`），未动全局配置。`.gitignore` 已覆盖 `.env` / `.venv/` / `charts/` / `output/` / `__pycache__/` / `.ruff_cache/` / `.pytest_cache/`。注意：**`output/` 与 `charts/` 被忽略，但报告已部署到公网（https://37mhegqg204x9jjxeqt.traesite.cn），重新部署需先在本地重新生成**。
+- **远程仓库**：GitHub `https://github.com/Dylaniou/python-practice`（私有，本地 `origin`，`main` 已建立跟踪）。首次 push 走 Git Credential Manager 浏览器授权（第一次因授权窗口被取消而失败，重试授权后成功），之后凭据已缓存，直接 `git push` 即可。已验证远程文件列表不含 `.env`。日常流程：`git status -s` → `git add <文件>` → `git commit -m "..."` → `git push`。
 - **项目解释器：Python 3.12.10**（原先用 3.15.2；因 3.15 太新、部分第三方库无预编译包，改用 3.12）
   - 机器上 3.15.2 仍保留，`py -0` 可看到两个版本；`py -3.12` 可显式指定
 - 重要：`python` / `python3` **不在 PATH 里**，直接敲会报「无法识别」；必须用 `py` 启动器，或先激活项目虚拟环境再用 `python`。
